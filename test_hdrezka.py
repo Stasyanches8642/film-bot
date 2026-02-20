@@ -1,5 +1,5 @@
 """
-Тестирование парсера HDRezka: поиск и получение деталей фильма
+Testing HDRezka parser: search and film details retrieval.
 """
 import asyncio
 import logging
@@ -41,30 +41,28 @@ async def test_hdrezka(query: str):
     connector = aiohttp.TCPConnector(ssl=False)
     async with aiohttp.ClientSession(connector=connector) as session:
 
-        # Шаг 1: поиск
-        print("\n🔍 Шаг 1: поиск на HDRezka...")
+        print("\nStep 1: searching on HDRezka...")
         results = await parser.safe_search(session, query)
 
         if not results:
-            print("  ❌ Поиск не дал результатов")
+            print("  No results found")
             return None
 
-        print(f"  ✅ Найдено {len(results)} результатов:")
+        print(f"  Found {len(results)} results:")
         for i, r in enumerate(results, 1):
             year = f" ({r['year']})" if r.get('year') else ''
             print(f"  {i}. {r['title']}{year}")
             print(f"     {r['url']}")
 
-        # Шаг 2: парсим детали первого результата
         best = results[0]
-        print(f"\n📄 Шаг 2: получаем детали «{best['title']}»...")
+        print(f"\nStep 2: fetching details for «{best['title']}»...")
         details = await parser.fetch_film_details(session, best['url'])
 
         if not details:
-            print("  ❌ Не удалось получить детали")
+            print("  Не удалось получить детали")
             return None
 
-        print(f"  ✅ Детали получены:\n")
+        print(f"  Детали получены:\n")
         missing = []
         for key, label, emoji in FIELDS:
             value = details.get(key)
@@ -83,9 +81,9 @@ async def test_hdrezka(query: str):
             print(f"  {status} {emoji} {label}: {display}")
 
         if missing:
-            print(f"\n  ⚠️  Не найдено: {', '.join(missing)}")
+            print(f"\n  Не найдено: {', '.join(missing)}")
         else:
-            print(f"\n  🎉 Все поля заполнены!")
+            print(f"\n  Все поля заполнены!")
 
         return details
 
@@ -95,13 +93,6 @@ async def main():
     for film in FILMS_TO_TEST:
         details = await test_hdrezka(film)
         results_summary.append((film, details is not None))
-
-    print(f"\n{'=' * 65}")
-    print("  ИТОГИ")
-    print('=' * 65)
-    for film, ok in results_summary:
-        icon = '✅' if ok else '❌'
-        print(f"  {icon} {film}")
 
 
 if __name__ == "__main__":

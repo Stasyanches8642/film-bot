@@ -235,9 +235,7 @@ class FilmBot:
                 keyboard = self._create_backup_keyboard(backup_results['alternatives'])
                 film_details = backup_results.get('film_details')
 
-                # Если удалось получить детали фильма с HDRezka — показываем богатую карточку
                 if film_details:
-                    # Дополняем film_details ссылкой для watch_link (первый HDRezka результат)
                     hdrezka_url = next(
                         (a['url'] for a in backup_results['alternatives'] if a.get('source') == 'HDRezka'),
                         best_url
@@ -263,7 +261,6 @@ class FilmBot:
 
                     await status_msg.edit_text(response, reply_markup=keyboard)
                 else:
-                    # Детали не получены — показываем упрощённый список источников
                     response = self._format_backup_response(backup_results)
                     await status_msg.edit_text(response, reply_markup=keyboard)
                 return

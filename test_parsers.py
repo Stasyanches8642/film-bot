@@ -1,5 +1,5 @@
 """
-Testing file
+Testing file.
 """
 import asyncio
 import logging
@@ -30,19 +30,19 @@ async def test_film(lordfilm: LordFilmParser, backup: BackupSearcher, query: str
     result = await lordfilm.search_film(query)
 
     if result and result.get('success'):
-        print(f"✅ LordFilm: {result['title']} ({result['year']})")
-        print(f"   Ссылка: {result['watch_link']}")
+        print(f" LordFilm: {result['title']} ({result['year']})")
+        print(f" Ссылка: {result['watch_link']}")
         return {
             'query': query, 'found': True, 'source': 'LordFilm',
             'title': result['title'], 'year': result['year'],
         }
 
-    print(f"⚠️  LordFilm: не найдено — запускаю резервный поиск...")
+    print(f"LordFilm: не найдено — запускаю резервный поиск...")
     backup_result = await backup.search_alternative(query)
 
     if backup_result and backup_result.get('success'):
         alts = backup_result.get('alternatives', [])
-        print(f"✅ Резервный поиск: найдено {len(alts)} источников")
+        print(f"Резервный поиск: найдено {len(alts)} источников")
         for i, alt in enumerate(alts[:5], 1):
             year = f" ({alt['year']})" if alt.get('year') else ''
             print(f"   {i}. [{alt['source']}] {alt['title']}{year}")
@@ -52,7 +52,7 @@ async def test_film(lordfilm: LordFilmParser, backup: BackupSearcher, query: str
             'title': alts[0]['title'] if alts else query, 'year': '',
         }
 
-    print(f"❌ Нигде не найдено")
+    print(f"Нигде не найдено")
     return {'query': query, 'found': False, 'source': None, 'title': None, 'year': None}
 
 
@@ -65,12 +65,10 @@ async def main():
         r = await test_film(lordfilm, backup, film)
         results.append(r)
 
-    # Итоги
     print(f"\n{'=' * 60}")
     print("ИТОГИ")
     print('=' * 60)
     found = [r for r in results if r['found']]
-    not_found = [r for r in results if not r['found']]
     print(f"Найдено: {len(found)}/{len(results)}\n")
 
     for r in results:

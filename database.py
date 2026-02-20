@@ -7,10 +7,9 @@ logger = logging.getLogger(__name__)
 
 
 async def init_db():
-    """Database initializing"""
+    """Initialize the database and create tables if they do not exist."""
     try:
         async with aiosqlite.connect(DB_PATH) as db:
-            # Search history
             await db.execute('''
                 CREATE TABLE IF NOT EXISTS search_history (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -22,7 +21,6 @@ async def init_db():
                 )
             ''')
 
-            # Movie statistics
             await db.execute('''
                 CREATE TABLE IF NOT EXISTS film_stats (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -35,24 +33,22 @@ async def init_db():
             ''')
 
             await db.commit()
-            logger.info("Database was initialized successfully")
+            logger.info("Database initialized successfully")
 
     except Exception as e:
-        logger.error(f"Error with initializing database: {e}")
+        logger.error(f"Error initializing database: {e}")
         raise
 
 
 async def save_search(user_id: int, query: str, film_title: str = None, resource: str = None):
-    """Save searching in history"""
+    """Save a search query to history and update film statistics."""
     try:
         async with aiosqlite.connect(DB_PATH) as db:
-            # Save searching in history
             await db.execute('''
                 INSERT INTO search_history (user_id, query, film_title, resource)
                 VALUES (?, ?, ?, ?)
             ''', (user_id, query, film_title, resource))
 
-            # If the film title exist, update statistics
             if film_title:
                 await db.execute('''
                     INSERT INTO film_stats (user_id, film_title, search_count, last_searched)
@@ -66,11 +62,11 @@ async def save_search(user_id: int, query: str, film_title: str = None, resource
             await db.commit()
 
     except Exception as e:
-        logger.error(f"Error with saving database: {e}")
+        logger.error(f"Error saving search to database: {e}")
 
 
 async def get_search_history(user_id: int):
-    """Receive the user's searching history under the limit"""
+    """Return the user's search history up to the configured limit."""
     try:
         async with aiosqlite.connect(DB_PATH) as db:
             cursor = await db.execute('''
@@ -85,15 +81,14 @@ async def get_search_history(user_id: int):
             return rows
 
     except Exception as e:
-        logger.error(f"Error with receiving database: {e}")
+        logger.error(f"Error retrieving search history: {e}")
         return []
 
 
 async def get_user_stats(user_id: int):
-    """Receive the user's statistics"""
+    """Return search statistics for the given user."""
     try:
         async with aiosqlite.connect(DB_PATH) as db:
-            # Film statistics
             cursor = await db.execute('''
                 SELECT film_title, search_count, last_searched
                 FROM film_stats 
@@ -104,7 +99,6 @@ async def get_user_stats(user_id: int):
 
             film_stats = await cursor.fetchall()
 
-            # General statistics
             cursor = await db.execute('''
                 SELECT COUNT(*) as total_searches, 
                        COUNT(DISTINCT query) as unique_searches
@@ -121,5 +115,5 @@ async def get_user_stats(user_id: int):
             }
 
     except Exception as e:
-        logger.error(f"Error with receiving statistics: {e}")
+        logger.error(f"Error retrieving user statistics: {e}")
         return None

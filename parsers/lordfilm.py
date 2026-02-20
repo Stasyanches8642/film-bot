@@ -8,16 +8,14 @@ from urllib.parse import urljoin
 from fake_useragent import UserAgent
 from difflib import SequenceMatcher
 
-logger = logging.getLogger(__name__)
+from config import LORDFILM_URL, MIN_RELEVANCE_SCORE
 
-# Минимальный порог релевантности: результат ниже этого значения считается
-# нерелевантным и не возвращается (бот перейдёт к резервному поиску)
-MIN_RELEVANCE_SCORE = 58
+logger = logging.getLogger(__name__)
 
 
 class LordFilmParser:
     def __init__(self):
-        self.base_url = "https://lord-film.org"
+        self.base_url = LORDFILM_URL
         self.search_url = f"{self.base_url}/index.php?do=search"
         self.ua = UserAgent()
         self.headers = {
@@ -28,13 +26,12 @@ class LordFilmParser:
         }
 
     def _decode_base64_text(self, text):
-        """Декодирует base64 текст из HTML комментариев"""
+        """Decode base64 text from HTML comments."""
         if not text:
             return ""
 
         text_str = str(text)
 
-        # Ищем паттерн <!--base64:...-->
         match = re.search(r'<!--base64:([A-Za-z0-9+/=]+)-->', text_str)
         if match:
             decoded = self._try_base64_decode(match.group(1), source="comment")
@@ -42,7 +39,6 @@ class LordFilmParser:
                 return decoded
             return ""
 
-        # Убираем префикс base64: если он есть и пробуем декодировать
         if text_str.startswith('base64:'):
             raw = text_str[len('base64:'):]
             decoded = self._try_base64_decode(raw, source="direct")
@@ -54,18 +50,16 @@ class LordFilmParser:
 
     def _try_base64_decode(self, encoded: str, source: str = "") -> str:
         """
-        Пробует декодировать base64 строку с автоматическим добавлением паддинга.
-        Возвращает декодированную строку или пустую строку при неудаче.
+        Attempt to decode a base64 string with automatic padding.
+        Returns the decoded string or an empty string on failure.
         """
         if not encoded:
             return ""
 
-        # Добавляем паддинг если нужно (base64 должен быть кратен 4)
         padded = encoded + '=' * (-len(encoded) % 4)
 
         try:
             decoded = base64.b64decode(padded).decode('utf-8')
-            # Минимальная проверка: результат должен содержать хоть что-то читаемое
             if decoded and len(decoded.strip()) > 0:
                 logger.debug(f"Decoded from base64: {source}: '{decoded}'")
                 return decoded
@@ -84,16 +78,11 @@ class LordFilmParser:
                 logger.info(f"Searching: {query} (will check up to {max_pages} pages)")
 
                 all_candidates = []
-                results_per_page = 24  # LordFilm показывает по 24 результата на странице
+                results_per_page = 24
 
-                # Проходим по страницам результатов
                 for page in range(max_pages):
-                    # DLE (DataLife Engine) пагинация:
-                    # search_start — номер страницы: 0, 1, 2, ...
-                    # result_from  — 1-based порядковый номер первого результата: 1, 25, 49, ...
                     result_from = page * results_per_page + 1
 
-                    # Используем POST для ВСЕХ страниц
                     data = {
                         'do': 'search',
                         'subaction': 'search',
@@ -114,10 +103,8 @@ class LordFilmParser:
                             logger.warning(f"The site returned status: {response_status}")
                             break
 
-                        # DEBUG: Сохраняем HTML страницы для отладки
-                        if page > 0:  # Только для страниц после первой
+                        if page > 0:
                             logger.debug(f"Page {page + 1} HTML length: {len(html)} chars")
-                            # Проверяем, есть ли признаки страницы с результатами
                             if 'grid-items__item' in html:
                                 logger.debug("HTML contains 'grid-items__item'")
                             if 'item__title' in html:
@@ -126,20 +113,10 @@ class LordFilmParser:
                                 logger.warning(
                                     f"Page {page + 1} HTML is suspiciously short! Might be redirect or error page")
 
-                            # Сохраняем HTML для отладки
-                            try:
-                                with open(f'debug_page_{page + 1}.html', 'w', encoding='utf-8') as f:
-                                    f.write(html)
-                                logger.debug(f"Saved page {page + 1} HTML to debug_page_{page + 1}.html")
-                            except Exception as e:
-                                logger.debug(f"Could not save HTML: {e}")
-
-                        # Проверяем, есть ли результаты на этой странице
                         if 'По Вашему запросу ничего не найдено' in html or 'найдено 0 ответов' in html:
                             logger.debug(f"No more results on page {page + 1}")
                             break
 
-                        # Извлекаем кандидатов с этой страницы
                         page_candidates, page_link_count = self._extract_all_film_urls(html, query)
 
                         if not page_candidates and page_link_count == 0:
@@ -150,21 +127,18 @@ class LordFilmParser:
                         logger.info(
                             f"Page {page + 1}: found {len(page_candidates)} candidates from {page_link_count} links (total: {len(all_candidates)})")
 
-                        # Если ссылок на странице меньше 24 — это последняя страница
                         if page_link_count < results_per_page:
                             logger.info(f"Last page reached (found {page_link_count} links < {results_per_page})")
                             break
 
-                        # Задержка между запросами (НЕ на последней итерации)
                         if page < max_pages - 1:
                             logger.debug(f"Waiting 1s before next page...")
-                            await asyncio.sleep(1.0)  # Увеличена задержка
+                            await asyncio.sleep(1.0)
 
                     except asyncio.TimeoutError:
                         logger.warning(f"Timeout on page {page + 1}, retrying once...")
-                        # Одна попытка повтора с увеличенным таймаутом
                         try:
-                            await asyncio.sleep(2)  # Ждём перед повтором
+                            await asyncio.sleep(2)
                             async with session.post(self.search_url, data=data, timeout=20) as response:
                                 if response.status != 200:
                                     logger.warning(f"Retry failed with status: {response.status}")
@@ -187,7 +161,6 @@ class LordFilmParser:
                     f"Finished pagination: collected {len(all_candidates)} total candidates from {min(page + 1, max_pages)} pages")
 
                 if all_candidates:
-                    # Выбираем самый релевантный результат из всех страниц
                     best_match = self._find_best_match(all_candidates, query)
                     score = best_match['score']
                     logger.info(
@@ -206,23 +179,22 @@ class LordFilmParser:
                     return None
 
         except aiohttp.ClientError as e:
-            logger.error(f"Ошибка сети: {e}")
+            logger.error(f"Network error: {e}")
             return None
         except Exception as e:
-            logger.error(f"Ошибка парсинга: {e}", exc_info=True)
+            logger.error(f"Parsing error: {e}", exc_info=True)
             return None
 
     def _extract_all_film_urls(self, html: str, query: str):
-        """Извлекает ВСЕ URL фильмов из результатов поиска.
-        Возвращает tuple (candidates, total_links_found), где total_links_found —
-        сырое количество ссылок на странице до декодирования (для определения пагинации).
+        """Extract all film URLs from search results.
+        Returns a tuple (candidates, total_links_found), where total_links_found is
+        the raw link count on the page before decoding (used for pagination detection).
         """
         soup = BeautifulSoup(html, 'lxml')
         film_candidates = []
 
-        # LordFilm использует структуру: <a class="item__title expand-link__trg" href="URL">
         film_links = soup.find_all('a', class_='item__title')
-        total_links_on_page = len(film_links)  # Сырое число — используем для пагинации
+        total_links_on_page = len(film_links)
 
         logger.debug(f"Found {total_links_on_page} links with class 'item__title'")
 
@@ -232,26 +204,22 @@ class LordFilmParser:
                 logger.debug(f"  Link {idx}: no href, skipping")
                 continue
 
-            # Извлекаем название
             title_raw = link.get_text(strip=True)
 
             logger.debug(f"  Link {idx}: href={href}, raw_text='{title_raw}'")
 
-            # Если текст пустой, ищем в HTML комментариях
             if not title_raw or len(title_raw) < 2:
                 logger.debug(f"    Title empty, checking comments...")
                 for content in link.contents:
                     if isinstance(content, Comment):
-                        # Декодируем base64 из комментария
                         decoded = self._decode_base64_text(str(content))
-                        if decoded and decoded != str(content):  # Проверяем, что декодирование сработало
+                        if decoded and decoded != str(content):
                             logger.debug(f"    Found in comment: '{decoded}'")
                             title_raw = decoded
                             break
                         else:
-                            logger.debug(f"    Comment не base64: '{str(content)[:50]}'")
+                            logger.debug(f"    Comment not base64: '{str(content)[:50]}'")
 
-            # Декодируем base64 если в тексте осталось
             if title_raw and ('base64:' in title_raw or title_raw.startswith('0J')):
                 decoded = self._decode_base64_text(title_raw)
                 if decoded != title_raw:
@@ -259,10 +227,8 @@ class LordFilmParser:
                     title_raw = decoded
 
             if title_raw and len(title_raw) > 1:
-                # Убираем год из названия для сравнения
                 title_clean = re.sub(r'\s*\(\d{4}\).*', '', title_raw).strip()
 
-                # Избегаем дубликатов
                 if not any(c['url'] == href for c in film_candidates):
                     film_candidates.append({
                         'url': href,
@@ -280,11 +246,10 @@ class LordFilmParser:
         return film_candidates, total_links_on_page
 
     def _find_best_match(self, candidates: list, query: str):
-        """Находит наиболее релевантный результат из кандидатов"""
+        """Find the most relevant result from candidates."""
         query_lower = query.lower().strip()
         query_normalized = re.sub(r'[^\w\s]', '', query_lower)
 
-        # Словарь транслитерации для сравнения
         translit_map = {
             'матрица': ['matrix', 'матрица'],
             'начало': ['inception', 'начало'],
@@ -292,7 +257,6 @@ class LordFilmParser:
             'венам': ['venom', 'веном'],
         }
 
-        # Проверяем, есть ли транслитерация для запроса
         query_variants = [query_normalized]
         for ru, variants in translit_map.items():
             if query_normalized in variants:
@@ -304,48 +268,38 @@ class LordFilmParser:
 
             scores = []
 
-            # Проверяем все варианты запроса (включая транслитерацию)
             for q_var in query_variants:
-                # 1. Точное совпадение
                 if q_var == title_normalized:
                     scores.append(100)
                 else:
-                    # Пословное вхождение через word boundary (не субстрочный поиск)
-                    # Бонус выше если запрос стоит в начале названия (оригинал > сиквел)
                     pattern = r'\b' + re.escape(q_var) + r'\b'
                     if re.search(pattern, title_normalized):
                         if title_normalized.startswith(q_var):
-                            scores.append(85)  # "Матрица: Революция" для "Матрица"
+                            scores.append(85)
                         else:
-                            scores.append(72)  # запрос в середине/конце — слабее
+                            scores.append(72)
 
-                # 2. Сходство строк
                 similarity = SequenceMatcher(None, q_var, title_normalized).ratio()
                 scores.append(similarity * 60)
 
-                # 3. Совпадающие слова
                 query_words = set(q_var.split())
                 title_words = set(title_normalized.split())
                 if query_words and title_words:
                     word_match_ratio = len(query_words & title_words) / len(query_words)
                     scores.append(word_match_ratio * 40)
 
-            # 4. Бонус за короткое название (вероятно оригинальный фильм)
             title_word_count = len(title_normalized.split())
             query_word_count = len(query_normalized.split())
 
             if title_word_count == query_word_count:
-                scores.append(20)  # Бонус за одинаковую длину
+                scores.append(20)
 
-            # 5. Штраф за длинное название (сиквелы, дополнения)
             length_penalty = 0
             if title_word_count > query_word_count:
-                # Увеличенный штраф для сиквелов
                 extra_words = title_word_count - query_word_count
-                # Проверяем на наличие маркеров сиквела
                 sequel_markers = ['2', '3', '4', 'революция', 'перезагрузка', 'последний', 'возвращение']
                 if any(marker in title_normalized for marker in sequel_markers):
-                    length_penalty = extra_words * 15  # Большой штраф для явных сиквелов
+                    length_penalty = extra_words * 15
                 else:
                     length_penalty = extra_words * 10
 
@@ -354,13 +308,12 @@ class LordFilmParser:
 
             logger.debug(f"  '{candidate['title_clean']}' -> score: {candidate['score']:.2f}")
 
-        # Сортируем по убыванию релевантности
         candidates.sort(key=lambda x: x['score'], reverse=True)
 
         return candidates[0]
 
     async def _parse_film_page(self, url: str, session):
-        """Парсит страницу фильма"""
+        """Parse a film page and return structured data."""
         try:
             async with session.get(url, timeout=10) as response:
                 if response.status != 200:
@@ -369,7 +322,6 @@ class LordFilmParser:
                 html = await response.text(encoding='utf-8', errors='ignore')
                 soup = BeautifulSoup(html, 'lxml')
 
-                # Извлекаем информацию
                 title = self._extract_title(soup)
                 year = self._extract_year(soup)
                 rating = self._extract_rating(soup)
@@ -393,11 +345,11 @@ class LordFilmParser:
                 }
 
         except Exception as e:
-            logger.error(f"Ошибка парсинга страницы: {e}")
+            logger.error(f"Error parsing film page: {e}")
             return None
 
     def _extract_title(self, soup):
-        """Извлекает название фильма"""
+        """Extract the film title."""
         title_tag = soup.find('h1')
         if title_tag:
             return title_tag.get_text(strip=True)
@@ -409,7 +361,7 @@ class LordFilmParser:
         return None
 
     def _extract_year(self, soup):
-        """Извлекает год выпуска"""
+        """Extract the release year."""
         for elem in soup.find_all(['li', 'div', 'span']):
             text = elem.get_text(strip=True)
             if 'Год выхода:' in text or 'Год:' in text:
@@ -422,7 +374,7 @@ class LordFilmParser:
         return year_match.group(0) if year_match else None
 
     def _extract_rating(self, soup):
-        """Извлекает рейтинг"""
+        """Extract the film rating."""
         ratings = []
 
         for li in soup.find_all('li'):
@@ -452,7 +404,7 @@ class LordFilmParser:
         return None
 
     def _extract_duration(self, soup):
-        """Извлекает продолжительность"""
+        """Extract the film duration."""
         text = soup.get_text()
 
         patterns = [
@@ -477,7 +429,7 @@ class LordFilmParser:
         return None
 
     def _extract_director(self, soup):
-        """Извлекает режиссера"""
+        """Extract the film director."""
         for elem in soup.find_all(['li', 'div', 'span']):
             text = elem.get_text(strip=True)
             if 'Режиссер:' in text:
@@ -504,7 +456,7 @@ class LordFilmParser:
         return None
 
     def _extract_poster(self, soup):
-        """Извлекает постер"""
+        """Extract the poster URL."""
         meta_image = soup.find('meta', property='og:image')
         if meta_image and meta_image.get('content'):
             img_url = meta_image['content']
@@ -528,8 +480,7 @@ class LordFilmParser:
         return None
 
     def _extract_description(self, soup):
-        """Извлекает описание из блока .full-text p (LordFilm)"""
-        # Приоритет — конкретный блок с описанием на LordFilm
+        """Extract the description from .full-text p block."""
         full_text_div = soup.find('div', class_='full-text')
         if full_text_div:
             p = full_text_div.find('p')
@@ -538,7 +489,6 @@ class LordFilmParser:
                 if text:
                     return text
 
-        # Запасной вариант — ищем первый содержательный <p> на странице
         for p in soup.find_all('p'):
             text = p.get_text(strip=True)
             if len(text) > 80:
