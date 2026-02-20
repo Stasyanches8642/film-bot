@@ -528,15 +528,21 @@ class LordFilmParser:
         return None
 
     def _extract_description(self, soup):
-        """Извлекает описание"""
-        meta_desc = soup.find('meta', property='og:description')
-        if meta_desc and meta_desc.get('content'):
-            return meta_desc['content'].strip()
+        """Извлекает описание из блока .full-text p (LordFilm)"""
+        # Приоритет — конкретный блок с описанием на LordFilm
+        full_text_div = soup.find('div', class_='full-text')
+        if full_text_div:
+            p = full_text_div.find('p')
+            if p:
+                text = p.get_text(strip=True)
+                if text:
+                    return text
 
-        for elem in soup.find_all(['p', 'div']):
-            text = elem.get_text(strip=True)
-            if len(text) > 100 and len(text) < 1000:
-                if not any(word in text.lower() for word in ['войти', 'регистрация', 'меню', 'главная']):
+        # Запасной вариант — ищем первый содержательный <p> на странице
+        for p in soup.find_all('p'):
+            text = p.get_text(strip=True)
+            if len(text) > 80:
+                if not any(word in text.lower() for word in ['войти', 'регистрация', 'меню', 'главная', 'cookie']):
                     return text
 
         return None

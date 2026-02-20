@@ -68,10 +68,10 @@ class FilmBot:
         welcome_text = f"""
 <b>Привет, {user_name}!</b> Я <b>StasyanchesFilmBot</b>!
 
-Я помогу найти информацию о фильмах/сериалах и подскажу, где их можно посмотреть.
+Я помогу найти сайт, на котором можно посмотреть фильм без регистрации и платной подписки.
 
 <b>Как искать?</b>
-Просто напиши название фильма или сериала!
+Просто напиши название фильма, а я попробую поискать!
 
 <b>Примеры:</b>
 • Venom
@@ -154,7 +154,10 @@ class FilmBot:
             if film_title and film_title != "Неизвестно":
                 history_text += f"   🎬 Найдено: <i>{film_title}</i>\n"
             if resource:
-                history_text += f"   📍 Источник: {resource}\n"
+                if resource.startswith('http'):
+                    history_text += f"   📍 <a href=\"{resource}\">Смотреть</a>\n"
+                else:
+                    history_text += f"   📍 Источник: {resource}\n"
             history_text += f"   🕒 <i>{query_time}</i>\n\n"
 
         await status_msg.edit_text(history_text)
@@ -189,7 +192,7 @@ class FilmBot:
                     user_id=message.from_user.id,
                     query=query,
                     film_title=film_data['title'],
-                    resource=film_data['resource']
+                    resource=film_data['watch_link']
                 )
 
                 response = self._format_film_response(film_data)
@@ -221,17 +224,48 @@ class FilmBot:
             if backup_results and backup_results.get('success') and backup_results.get('alternatives'):
                 self.logger.info(f"Found {len(backup_results['alternatives'])} alternatives")
 
+                best_url = backup_results['alternatives'][0]['url'] if backup_results.get('alternatives') else ''
                 await save_search(
                     user_id=message.from_user.id,
                     query=query,
-                    film_title=query,
-                    resource='Альтернативные источники'
+                    film_title=backup_results.get('title', query),
+                    resource=best_url
                 )
 
-                response = self._format_backup_response(backup_results)
                 keyboard = self._create_backup_keyboard(backup_results['alternatives'])
+                film_details = backup_results.get('film_details')
 
-                await status_msg.edit_text(response, reply_markup=keyboard)
+                # Если удалось получить детали фильма с HDRezka — показываем богатую карточку
+                if film_details:
+                    # Дополняем film_details ссылкой для watch_link (первый HDRezka результат)
+                    hdrezka_url = next(
+                        (a['url'] for a in backup_results['alternatives'] if a.get('source') == 'HDRezka'),
+                        best_url
+                    )
+                    film_details['watch_link'] = hdrezka_url
+                    film_details['resource'] = 'HDRezka'
+                    film_details['success'] = True
+
+                    response = self._format_film_response(film_details)
+                    response += f"\n\n🔗 <b>Доступно источников:</b> {len(backup_results['alternatives'])}"
+
+                    if film_details.get('poster'):
+                        try:
+                            await message.answer_photo(
+                                photo=film_details['poster'],
+                                caption=response,
+                                reply_markup=keyboard
+                            )
+                            await status_msg.delete()
+                            return
+                        except Exception as e:
+                            self.logger.warning(f"Couldn't send backup poster: {e}")
+
+                    await status_msg.edit_text(response, reply_markup=keyboard)
+                else:
+                    # Детали не получены — показываем упрощённый список источников
+                    response = self._format_backup_response(backup_results)
+                    await status_msg.edit_text(response, reply_markup=keyboard)
                 return
 
             self.logger.warning(f"No results found anywhere for '{query}'")
@@ -274,8 +308,8 @@ class FilmBot:
 
         if film_data.get('description') and film_data['description'] != "Описание отсутствует":
             desc = film_data['description']
-            if len(desc) > 300:
-                desc = desc[:300] + "..."
+            if len(desc) > 900:
+                desc = desc[:900] + "..."
             response += f"📝 <b>Описание:</b>\n{desc}\n\n"
 
         response += f"📍 <b>Источник:</b> {film_data['resource']}"

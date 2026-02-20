@@ -106,6 +106,98 @@ class HDRezkaParser(BaseSiteParser):
 
         return results
 
+    async def fetch_film_details(self, session: aiohttp.ClientSession, url: str) -> dict | None:
+        """Парсит страницу фильма на HDRezka и возвращает подробную информацию"""
+        try:
+            async with session.get(url, headers=self.headers, timeout=self.timeout) as resp:
+                if resp.status != 200:
+                    return None
+                html = await resp.text(encoding='utf-8', errors='ignore')
+        except Exception as e:
+            logger.warning(f"[{self.site_name}] fetch_film_details error: {e}")
+            return None
+
+        soup = BeautifulSoup(html, 'lxml')
+
+        # Название
+        title = None
+        h1 = soup.select_one('h1[itemprop="name"], .b-post__title h1')
+        if h1:
+            title = h1.get_text(strip=True)
+
+        # Постер
+        poster = None
+        poster_el = soup.select_one('.b-sidecover img, img[itemprop="image"]')
+        if poster_el:
+            src = poster_el.get('src', '')
+            if src.startswith('//'):
+                src = 'https:' + src
+            poster = src or None
+
+        # Описание — div.b-post__description_text, зачищаем обрамляющие кавычки
+        description = None
+        desc_el = soup.select_one('.b-post__description_text')
+        if desc_el:
+            description = desc_el.get_text(strip=True).strip('"').strip()
+        if not description:
+            meta_desc = soup.find('meta', {'name': 'description'})
+            if meta_desc and meta_desc.get('content'):
+                description = meta_desc['content'].strip()
+
+        # Мета-поля из таблицы .b-post__info
+        year = director = rating = duration = None
+
+        # Год — ищем ссылку вида /year/2010/ (надёжнее чем текст лейбла)
+        year_link = soup.select_one('a[href*="/year/"]')
+        if year_link:
+            m = re.search(r'/year/(\d{4})/', year_link.get('href', ''))
+            if m:
+                year = m.group(1)
+
+        # Продолжительность — td с itemprop="duration"
+        duration_el = soup.select_one('td[itemprop="duration"]')
+        if duration_el:
+            duration = duration_el.get_text(strip=True)
+
+        # Режиссёр — из таблицы по тексту лейбла
+        for row in soup.select('.b-post__info tr'):
+            label_el = row.select_one('td.l')
+            value_el = row.select_one('td:not(.l)')
+            if not label_el or not value_el:
+                continue
+            label = label_el.get_text(strip=True).lower()
+            if 'режиссёр' in label or 'режиссер' in label:
+                director = value_el.get_text(strip=True)
+                break
+
+        # Рейтинг IMDb / KP
+        rating_parts = []
+        for span in soup.select('.b-post__info_rates span.bold'):
+            val = span.get_text(strip=True)
+            if re.match(r'\d[\.,]\d', val):
+                parent_text = span.parent.get_text(strip=True)
+                if 'imdb' in parent_text.lower():
+                    rating_parts.append(f"{val} IMDb")
+                elif 'кинопоиск' in parent_text.lower() or 'kp' in parent_text.lower():
+                    rating_parts.append(f"{val} КП")
+                else:
+                    rating_parts.append(val)
+        if rating_parts:
+            rating = ' / '.join(rating_parts)
+
+        if not title:
+            return None
+
+        return {
+            'title': title,
+            'year': year or 'Неизвестно',
+            'rating': rating or 'Нет рейтинга',
+            'duration': duration or 'Неизвестно',
+            'director': director or 'Неизвестно',
+            'poster': poster,
+            'description': description or 'Описание отсутствует',
+        }
+
 
 # ---------------------------------------------------------------------------
 # Rutube
@@ -289,9 +381,25 @@ class BackupSearcher:
 
         logger.info(f"Backup search: {len(ranked)} total results for '{query}'")
 
+        # Пробуем получить подробную информацию о фильме с HDRezka
+        film_details = None
+        hdrezka_parser = next((p for p in self.parsers if isinstance(p, HDRezkaParser)), None)
+
+        if hdrezka_parser:
+            hdrezka_results = [r for r in ranked if r.get('source') == 'HDRezka']
+            if hdrezka_results:
+                connector2 = aiohttp.TCPConnector(ssl=False)
+                async with aiohttp.ClientSession(connector=connector2) as detail_session:
+                    film_details = await hdrezka_parser.fetch_film_details(
+                        detail_session, hdrezka_results[0]['url']
+                    )
+                if film_details:
+                    logger.info(f"Fetched film details from HDRezka: {film_details['title']}")
+
         return {
             'title': ranked[0]['title'] if ranked else query,
             'alternatives': ranked[:8],
+            'film_details': film_details,  # None если не удалось получить
             'success': True,
         }
 
