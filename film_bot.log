@@ -1,0 +1,79 @@
+2026-02-20 14:02:37,320 - film_bot.core - INFO - Bot starting...
+2026-02-20 14:02:37,370 - database - INFO - Database was initialized successfully
+2026-02-20 14:02:37,372 - film_bot.core - INFO - Setting up the bot...
+2026-02-20 14:02:37,946 - film_bot.core - ERROR - Error with starting: Passing `parse_mode`, `disable_web_page_preview` or `protect_content` to Bot initializer is not supported anymore. These arguments have been removed in 3.7.0 version. Use `default=DefaultBotProperties(parse_mode=<ParseMode.HTML: 'HTML'>)` argument instead.
+2026-02-20 14:11:06,463 - film_bot.core - INFO - Bot starting...
+2026-02-20 14:11:06,469 - database - INFO - Database was initialized successfully
+2026-02-20 14:11:06,471 - film_bot.core - INFO - Setting up the bot...
+2026-02-20 14:11:07,065 - film_bot.core - INFO - Done
+2026-02-20 14:11:07,065 - aiogram.dispatcher - INFO - Start polling
+2026-02-20 14:11:10,330 - aiogram.dispatcher - INFO - Run polling for bot @StasyanchesFilmBot id=8146765455 - 'Бесплатный просмотр фильмов'
+2026-02-20 14:11:41,747 - aiogram.event - INFO - Update id=497230544 is handled. Duration 1234 ms by bot id=8146765455
+2026-02-20 14:12:51,065 - film_bot.core - INFO - Step 1: Searching on LordFilm for 'Гарри Поттер'
+2026-02-20 14:12:51,066 - parsers.lordfilm - INFO - Searching: Гарри Поттер (will check up to 3 pages)
+2026-02-20 14:12:51,068 - parsers.lordfilm - INFO - Fetching page 1/3 (POST search_start=0, result_from=1)
+2026-02-20 14:12:51,884 - parsers.lordfilm - INFO - Page 1: found 9 candidates from 9 links (total: 9)
+2026-02-20 14:12:51,885 - parsers.lordfilm - INFO - Last page reached (found 9 links < 24)
+2026-02-20 14:12:51,885 - parsers.lordfilm - INFO - Finished pagination: collected 9 total candidates from 1 pages
+2026-02-20 14:12:51,889 - parsers.lordfilm - INFO - Best match from 9 candidates: 'Гарри Поттер и Принц-полукровка' (score: 65.00, threshold: 58)
+2026-02-20 14:12:52,813 - film_bot.core - INFO - Found on LordFilm: Гарри Поттер и Принц-полукровка (2009)
+2026-02-20 14:12:55,374 - aiogram.event - INFO - Update id=497230545 is handled. Duration 5327 ms by bot id=8146765455
+2026-02-20 14:13:14,739 - film_bot.core - INFO - Step 1: Searching on LordFilm for 'Гарри Поттер 1'
+2026-02-20 14:13:14,740 - parsers.lordfilm - INFO - Searching: Гарри Поттер 1 (will check up to 3 pages)
+2026-02-20 14:13:14,741 - parsers.lordfilm - INFO - Fetching page 1/3 (POST search_start=0, result_from=1)
+2026-02-20 14:13:15,501 - parsers.lordfilm - INFO - Page 1: found 9 candidates from 9 links (total: 9)
+2026-02-20 14:13:15,502 - parsers.lordfilm - INFO - Last page reached (found 9 links < 24)
+2026-02-20 14:13:15,503 - parsers.lordfilm - INFO - Finished pagination: collected 9 total candidates from 1 pages
+2026-02-20 14:13:15,506 - parsers.lordfilm - INFO - Best match from 9 candidates: 'Гарри Поттер и Принц-полукровка' (score: 25.45, threshold: 58)
+2026-02-20 14:13:15,507 - parsers.lordfilm - WARNING - Best match 'Гарри Поттер и Принц-полукровка' score 25.45 is below threshold 58 — treating as not found
+2026-02-20 14:13:15,509 - film_bot.core - INFO - Step 2: Film not found on LordFilm, trying backup search
+2026-02-20 14:13:16,586 - parsers.backup - INFO - Backup search started for: 'Гарри Поттер 1' (sites: ['HDRezka', 'Rutube', 'Filmix', 'Seasonvar'])
+2026-02-20 14:13:17,933 - parsers.backup - INFO - [Rutube] Found 8 results for 'Гарри Поттер 1'
+2026-02-20 14:13:28,926 - parsers.backup - WARNING - [Seasonvar] Timeout for 'Гарри Поттер 1'
+2026-02-20 14:13:28,927 - parsers.backup - WARNING - [HDRezka] Timeout for 'Гарри Поттер 1'
+2026-02-20 14:13:28,928 - parsers.backup - WARNING - [Filmix] Timeout for 'Гарри Поттер 1'
+2026-02-20 14:13:28,931 - parsers.backup - INFO - Backup search: 8 total results for 'Гарри Поттер 1'
+2026-02-20 14:13:28,932 - film_bot.core - INFO - Found 8 alternatives
+2026-02-20 14:13:29,686 - aiogram.event - INFO - Update id=497230546 is handled. Duration 15968 ms by bot id=8146765455
+2026-02-20 14:14:36,258 - aiogram.dispatcher - INFO - Polling stopped
+2026-02-20 14:14:36,522 - aiogram.dispatcher - INFO - Polling stopped for bot @StasyanchesFilmBot id=8146765455 - 'Бесплатный просмотр фильмов'
+2026-02-20 15:49:53,057 - film_bot.core - INFO - Bot starting...
+2026-02-20 15:49:53,072 - database - INFO - Database was initialized successfully
+2026-02-20 15:49:53,073 - film_bot.core - INFO - Setting up the bot...
+2026-02-20 15:49:53,501 - film_bot.core - INFO - Done
+2026-02-20 15:49:53,502 - aiogram.dispatcher - INFO - Start polling
+2026-02-20 15:49:46,318 - aiogram.dispatcher - INFO - Run polling for bot @StasyanchesFilmBot id=8146765455 - 'Бесплатный просмотр фильмов'
+2026-02-20 15:50:47,155 - aiogram.event - INFO - Update id=497230547 is handled. Duration 641 ms by bot id=8146765455
+2026-02-20 15:51:12,312 - film_bot.core - INFO - Step 1: Searching on LordFilm for 'Во все тяжкие'
+2026-02-20 15:51:12,313 - parsers.lordfilm - INFO - Searching: Во все тяжкие (will check up to 3 pages)
+2026-02-20 15:51:12,315 - parsers.lordfilm - INFO - Fetching page 1/3 (POST search_start=0, result_from=1)
+2026-02-20 15:51:28,003 - parsers.lordfilm - WARNING - Timeout on page 1, retrying once...
+2026-02-20 15:51:51,031 - parsers.lordfilm - ERROR - Retry failed: 
+2026-02-20 15:51:51,133 - parsers.lordfilm - INFO - Finished pagination: collected 0 total candidates from 1 pages
+2026-02-20 15:51:51,150 - parsers.lordfilm - WARNING - The film 'Во все тяжкие' wasn't found in LordFilm
+2026-02-20 15:51:51,199 - film_bot.core - INFO - Step 2: Film not found on LordFilm, trying backup search
+2026-02-20 15:51:51,585 - parsers.backup - INFO - Backup search started for: 'Во все тяжкие' (sites: ['HDRezka', 'Rutube', 'Filmix', 'Seasonvar'])
+2026-02-20 15:51:51,755 - parsers.backup - INFO - [HDRezka] Found 0 results for 'Во все тяжкие'
+2026-02-20 15:51:51,887 - parsers.backup - INFO - [Filmix] Found 0 results for 'Во все тяжкие'
+2026-02-20 15:51:52,157 - parsers.backup - INFO - [Seasonvar] Found 0 results for 'Во все тяжкие'
+2026-02-20 15:51:52,755 - parsers.backup - INFO - [Rutube] Found 7 results for 'Во все тяжкие'
+2026-02-20 15:51:52,768 - parsers.backup - INFO - Backup search: 2 total results for 'Во все тяжкие'
+2026-02-20 15:51:52,783 - film_bot.core - INFO - Found 2 alternatives
+2026-02-20 15:51:53,069 - aiogram.event - INFO - Update id=497230548 is handled. Duration 42109 ms by bot id=8146765455
+2026-02-20 15:53:00,222 - aiogram.dispatcher - ERROR - Failed to fetch updates - TelegramNetworkError: HTTP Client says - ClientOSError: [WinError 1236] Подключение к сети было разорвано локальной системой
+2026-02-20 15:53:00,238 - aiogram.dispatcher - WARNING - Sleep for 1.000000 seconds and try again... (tryings = 0, bot id = 8146765455)
+2026-02-20 15:53:10,820 - aiogram.dispatcher - INFO - Connection established (tryings = 1, bot id = 8146765455)
+2026-02-20 15:53:12,169 - film_bot.core - INFO - Step 1: Searching on LordFilm for 'Властелин колец'
+2026-02-20 15:53:12,170 - parsers.lordfilm - INFO - Searching: Властелин колец (will check up to 3 pages)
+2026-02-20 15:53:12,170 - parsers.lordfilm - INFO - Fetching page 1/3 (POST search_start=0, result_from=1)
+2026-02-20 15:53:12,874 - parsers.lordfilm - INFO - Page 1: found 5 candidates from 5 links (total: 5)
+2026-02-20 15:53:12,875 - parsers.lordfilm - INFO - Last page reached (found 5 links < 24)
+2026-02-20 15:53:12,875 - parsers.lordfilm - INFO - Finished pagination: collected 5 total candidates from 1 pages
+2026-02-20 15:53:12,876 - parsers.lordfilm - INFO - Best match from 5 candidates: 'Властелин колец: Кольца власти' (score: 65.00, threshold: 58)
+2026-02-20 15:53:13,097 - film_bot.core - INFO - Found on LordFilm: Властелин колец: Кольца власти (2022)
+2026-02-20 15:53:15,658 - aiogram.event - INFO - Update id=497230549 is handled. Duration 4843 ms by bot id=8146765455
+2026-02-20 15:53:35,041 - aiogram.event - INFO - Update id=497230550 is handled. Duration 1047 ms by bot id=8146765455
+2026-02-20 15:53:45,499 - aiogram.event - INFO - Update id=497230551 is handled. Duration 1750 ms by bot id=8146765455
+2026-02-20 15:54:55,206 - aiogram.event - INFO - Update id=497230552 is handled. Duration 984 ms by bot id=8146765455
+2026-02-20 15:57:04,433 - aiogram.dispatcher - INFO - Polling stopped
+2026-02-20 15:57:04,702 - aiogram.dispatcher - INFO - Polling stopped for bot @StasyanchesFilmBot id=8146765455 - 'Бесплатный просмотр фильмов'
